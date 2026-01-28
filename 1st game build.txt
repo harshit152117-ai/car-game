@@ -1,0 +1,154 @@
+<html>
+<title>Highway Speed Racer - Classic</title>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Highway Speed Racer - Classic</title>
+    <style>
+        body { margin: 0; background: #2c3e50; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Arial', sans-serif; overflow: hidden; }
+        .game-ui { position: relative; border: 8px solid #333; border-radius: 10px; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .hud { position: absolute; top: 10px; left: 10px; color: white; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; pointer-events: none; z-index: 10; font-weight: bold; }
+        canvas { background: #555; display: block; }
+        #overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); color: white; padding: 30px; text-align: center; border-radius: 10px; display: none; z-index: 20; border: 2px solid #3498db; }
+        button { background: #3498db; border: none; padding: 12px 25px; color: white; border-radius: 5px; cursor: pointer; font-size: 16px; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="game-ui">
+    <div class="hud">
+        Score: <span id="score">0</span><br>
+        Speed: <span id="speedDisplay">0</span> km/h<br>
+        Lives: <span id="lives">❤️‍🔥❤️‍🔥❤️‍🔥</span>
+    </div>
+    <div id="overlay">
+        <h2 style="margin-top:0">game_over!👻</h2>
+        <p>your_score🫠: <span id="finalScore">0</span></p>
+        <button onclick="location.reload()">RESTART</button>
+    </div>
+    <canvas id="gameCanvas" width="450" height="650"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let game = {
+    score: 0,
+    lives: 3,
+    speed: 6,
+    roadY: 0,
+    carX: 225,
+    isOver: false
+};
+
+const keys = {};
+window.onkeydown = e => keys[e.code] = true;
+window.onkeyup = e => keys[e.code] = false;
+
+let enemies = [];
+
+
+function spawnEnemy() {
+    if (Math.random() < 0.02) {
+        let lanes = [115, 190, 265, 340];
+        let laneX = lanes[Math.floor(Math.random() * lanes.length)];
+        let colors = ['#e74c3c', '#f1c40f', '#9b59b6', '#2ecc71', '#e67e22'];
+        enemies.push({ 
+            x: laneX, 
+            y: -100, 
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speed: 1 + Math.random() * 3 
+        });
+    }
+}
+
+
+function drawCar(x, y, color, isPlayer = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    
+   
+    ctx.fillStyle = "#111";
+    ctx.fillRect(-22, -35, 44, 70); 
+    ctx.fillStyle = color;
+    ctx.fillRect(-20, -40, 40, 80); 
+
+    ctx.fillStyle = "#333";
+    ctx.fillRect(-16, -15, 32, 25); 
+
+    ctx.fillStyle = isPlayer ? "#fff" : "#ffeb3b";
+    ctx.fillRect(-18, -38, 8, 5); // Left
+    ctx.fillRect(10, -38, 8, 5);  // Right
+
+    ctx.restore();
+}
+
+function update() {
+    if (game.isOver) return;
+
+    if ((keys['ArrowLeft'] || keys['KeyA']) && game.carX > 110) game.carX -= 7;
+    if ((keys['ArrowRight'] || keys['KeyD']) && game.carX < 340) game.carX += 7;
+
+    game.roadY += game.speed;
+    if (game.roadY > 100) game.roadY = 0;
+    
+    game.score++;
+    if(game.score % 500 === 0) game.speed += 0.2;
+
+    enemies.forEach((enemy, i) => {
+        enemy.y += game.speed + enemy.speed;
+        
+        if (Math.abs(game.carX - enemy.x) < 38 && Math.abs(550 - enemy.y) < 75) {
+            game.lives--;
+            enemies.splice(i, 1);
+            if (game.lives <= 0) {
+                game.isOver = true;
+                document.getElementById('overlay').style.display = 'block';
+                document.getElementById('finalScore').innerText = game.score;
+            }
+        }
+        if (enemy.y > 700) enemies.splice(i, 1);
+    });
+
+    spawnEnemy();
+    document.getElementById('score').innerText = game.score;
+    document.getElementById('speedDisplay').innerText = Math.floor(game.speed * 15);
+    document.getElementById('lives').innerText = "❤️‍🔥".repeat(game.lives);
+}
+
+function draw() {
+    ctx.fillStyle = "#27ae60";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#34495e";
+    ctx.fillRect(80, 0, 290, canvas.height);
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(85, 0, 5, canvas.height);
+    ctx.fillRect(360, 0, 5, canvas.height);
+
+    ctx.strokeStyle = "#fff";
+    ctx.setLineDash([40, 40]);
+    ctx.lineDashOffset = -game.roadY;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(175, 0); ctx.lineTo(175, canvas.height);
+    ctx.moveTo(275, 0); ctx.lineTo(275, canvas.height);
+    ctx.stroke();
+
+    drawCar(game.carX, 550, "#3498db", true);
+
+    enemies.forEach(enemy => {
+        drawCar(enemy.x, enemy.y, enemy.color, false);
+    });
+
+    update();
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
